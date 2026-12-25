@@ -1,0 +1,8 @@
+.pixi/
+__pycache__/
+data/UCF-101/
+data/*.rar
+data/HMDB51/test_split1/
+data/HMDB51/*.parquet
+model/pretrained/*.pth
+runs/

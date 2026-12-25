@@ -1,0 +1,353 @@
+{
+  "videos": 23,
+  "threshold": 0.6,
+  "min_seconds": 0.67,
+  "top_k": 5,
+  "generic_temporal_iou_0.3": {
+    "tp": 109,
+    "fp": 0,
+    "fn": 919,
+    "precision": 100.0,
+    "recall": 10.6,
+    "f1": 19.17
+  },
+  "query_action_event": {
+    "queries": 27,
+    "hit_at_1": 37.04,
+    "hit_at_3": 44.44,
+    "hit_at_5": 44.44,
+    "precision": 23.81,
+    "recall": 9.4,
+    "f1": 13.48,
+    "tp": 25,
+    "fp": 80,
+    "fn": 241
+  },
+  "baseline_coarse_eval": {
+    "test_videos": 23,
+    "frame": {
+      "precision": 87.81,
+      "recall": 96.3,
+      "f1": 91.86
+    },
+    "segment_iou_0.5": {
+      "precision": 33.72,
+      "recall": 24.37,
+      "f1": 28.29,
+      "tp": 58,
+      "fp": 114,
+      "fn": 180
+    },
+    "segment_iou_0.3": {
+      "precision": 48.26,
+      "recall": 34.87,
+      "f1": 40.49,
+      "tp": 83,
+      "fp": 89,
+      "fn": 155
+    },
+    "note": "粗时间定位边界为近似值；IoU 0.3 作为粗粒度容差指标。"
+  },
+  "avg_call_latency_ms": 3528.4,
+  "elapsed_seconds": 176.5,
+  "queries": [
+    {
+      "video": "video_test_0000004",
+      "action": "CricketBowling",
+      "truth_intervals": 4,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 20.0,
+      "recall": 25.0,
+      "f1": 22.22
+    },
+    {
+      "video": "video_test_0000004",
+      "action": "CricketShot",
+      "truth_intervals": 3,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 20.0,
+      "recall": 33.33,
+      "f1": 25.0
+    },
+    {
+      "video": "video_test_0000011",
+      "action": "Shotput",
+      "truth_intervals": 4,
+      "predicted_events": 1,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000026",
+      "action": "TennisSwing",
+      "truth_intervals": 38,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000028",
+      "action": "GolfSwing",
+      "truth_intervals": 14,
+      "predicted_events": 3,
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "precision": 33.33,
+      "recall": 7.14,
+      "f1": 11.76
+    },
+    {
+      "video": "video_test_0000039",
+      "action": "TennisSwing",
+      "truth_intervals": 15,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "precision": 40.0,
+      "recall": 13.33,
+      "f1": 20.0
+    },
+    {
+      "video": "video_test_0000045",
+      "action": "Shotput",
+      "truth_intervals": 10,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 20.0,
+      "recall": 10.0,
+      "f1": 13.33
+    },
+    {
+      "video": "video_test_0000045",
+      "action": "ThrowDiscus",
+      "truth_intervals": 12,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000046",
+      "action": "GolfSwing",
+      "truth_intervals": 4,
+      "predicted_events": 4,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000051",
+      "action": "Billiards",
+      "truth_intervals": 5,
+      "predicted_events": 4,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000058",
+      "action": "CleanAndJerk",
+      "truth_intervals": 2,
+      "predicted_events": 1,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 100.0,
+      "recall": 50.0,
+      "f1": 66.67
+    },
+    {
+      "video": "video_test_0000062",
+      "action": "LongJump",
+      "truth_intervals": 2,
+      "predicted_events": 1,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000308",
+      "action": "HighJump",
+      "truth_intervals": 14,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 80.0,
+      "recall": 28.57,
+      "f1": 42.11
+    },
+    {
+      "video": "video_test_0000324",
+      "action": "BaseballPitch",
+      "truth_intervals": 2,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000353",
+      "action": "CricketBowling",
+      "truth_intervals": 11,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 40.0,
+      "recall": 18.18,
+      "f1": 25.0
+    },
+    {
+      "video": "video_test_0000353",
+      "action": "CricketShot",
+      "truth_intervals": 7,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000357",
+      "action": "CliffDiving",
+      "truth_intervals": 8,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 60.0,
+      "recall": 37.5,
+      "f1": 46.15
+    },
+    {
+      "video": "video_test_0000357",
+      "action": "Diving",
+      "truth_intervals": 8,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 40.0,
+      "recall": 25.0,
+      "f1": 30.77
+    },
+    {
+      "video": "video_test_0000372",
+      "action": "HammerThrow",
+      "truth_intervals": 17,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 80.0,
+      "recall": 23.53,
+      "f1": 36.36
+    },
+    {
+      "video": "video_test_0000405",
+      "action": "CricketShot",
+      "truth_intervals": 23,
+      "predicted_events": 3,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000412",
+      "action": "Billiards",
+      "truth_intervals": 3,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000413",
+      "action": "FrisbeeCatch",
+      "truth_intervals": 7,
+      "predicted_events": 2,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000423",
+      "action": "TennisSwing",
+      "truth_intervals": 13,
+      "predicted_events": 1,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000426",
+      "action": "VolleyballSpiking",
+      "truth_intervals": 9,
+      "predicted_events": 4,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000429",
+      "action": "VolleyballSpiking",
+      "truth_intervals": 26,
+      "predicted_events": 5,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "video": "video_test_0000448",
+      "action": "CricketShot",
+      "truth_intervals": 4,
+      "predicted_events": 5,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "precision": 60.0,
+      "recall": 75.0,
+      "f1": 66.67
+    },
+    {
+      "video": "video_test_0000450",
+      "action": "VolleyballSpiking",
+      "truth_intervals": 1,
+      "predicted_events": 1,
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  ],
+  "note": "查询指标只统计动作专家支持的 UCF101 类别；IoU 0.3 为粗粒度容差。"
+}

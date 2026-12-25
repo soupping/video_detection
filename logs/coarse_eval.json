@@ -1,0 +1,25 @@
+{
+  "test_videos": 23,
+  "frame": {
+    "precision": 87.81,
+    "recall": 96.3,
+    "f1": 91.86
+  },
+  "segment_iou_0.5": {
+    "precision": 33.72,
+    "recall": 24.37,
+    "f1": 28.29,
+    "tp": 58,
+    "fp": 114,
+    "fn": 180
+  },
+  "segment_iou_0.3": {
+    "precision": 48.26,
+    "recall": 34.87,
+    "f1": 40.49,
+    "tp": 83,
+    "fp": 89,
+    "fn": 155
+  },
+  "note": "粗时间定位边界为近似值；IoU 0.3 作为粗粒度容差指标。"
+}

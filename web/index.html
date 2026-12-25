@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="VideoSense 视频分析智能体：动作识别、正倒放判断、长视频事件检索与本地视频目录查询。">
+  <title>VideoSense · 视频理解工作台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/stats.css">
+  <script defer src="/static/app.js"></script>
+  <script defer src="/static/stats.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="VideoSense 首页">
+        <span class="brand-mark">VS</span>
+        <span class="brand-copy">
+          <strong>VideoSense</strong>
+          <small>video intelligence desk</small>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="主导航">
+        <a href="#workspace">分析台</a>
+        <a href="#batch">批量统计</a>
+        <a href="#directory">目录浏览</a>
+        <a href="#catalog">数据集目录</a>
+        <a href="#insights">评估</a>
+      </nav>
+      <div class="status-cluster">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">连接中</span>
+        <button class="ghost-btn" id="resetSession" type="button">清空会话</button>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="intro" aria-labelledby="pageTitle">
+        <div class="intro-copy">
+          <p class="eyebrow">DEEP MODEL × AGENT / 2026</p>
+          <h1 id="pageTitle">把视频里的动作、方向和时间，<br><em>交给一句话。</em></h1>
+          <p class="lede">自然语言规划，调用自建视觉模型与本地目录工具。所有回答都带工具轨迹、耗时和日志。</p>
+        </div>
+        <div class="signal-board" aria-label="系统信号">
+          <div class="signal-main">
+            <span class="signal-label">MODEL STACK</span>
+            <strong>3</strong>
+            <span>自建模型工具</span>
+          </div>
+          <div class="signal-strip">
+            <div><b>98.49%</b><span>方向测试三窗口</span></div>
+            <div><b>91.86%</b><span>定位帧级 F1</span></div>
+            <div><b>100%</b><span>任务成功率</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace" aria-label="智能体分析台">
+        <div class="chat-card">
+          <header class="card-head">
+            <div>
+              <span class="section-kicker">01 / ASK</span>
+              <h2>分析台</h2>
+            </div>
+          </header>
+
+          <div class="model-strip" id="modelStack" aria-label="当前使用模型"></div>
+
+          <div class="suggestions" id="suggestions" aria-label="示例问题"></div>
+
+          <div class="chat-log" id="chatLog" aria-live="polite">
+            <article class="message assistant welcome">
+              <div class="message-meta"><span class="avatar-dot"></span><strong>VideoSense</strong><span>待命</span></div>
+              <div class="message-body">告诉我一个视频路径，或者直接问数据集、动作和统计问题。我会先规划，再调用工具，最后把轨迹留在右侧。</div>
+            </article>
+          </div>
+
+          <form class="composer" id="chatForm">
+            <label class="sr-only" for="chatInput">输入问题</label>
+            <textarea id="chatInput" rows="2" placeholder="例如：分析 data/UCF-101/Diving/v_Diving_g01_c01.avi 的动作和正倒放"></textarea>
+            <div class="composer-actions">
+              <span class="hint" id="composerHint">Enter 发送，Shift+Enter 换行</span>
+              <button type="submit" class="send-btn" id="sendBtn">
+                <span>运行</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="side-stack" aria-label="工具轨迹与安全说明">
+          <section class="trace-card">
+            <header class="trace-head">
+              <div>
+                <span class="section-kicker">TOOL TRACE</span>
+                <h2>调用轨迹</h2>
+              </div>
+              <span class="trace-count" id="traceCount">0 steps</span>
+            </header>
+            <div class="trace-empty" id="traceEmpty">
+              运行一次分析后，这里会按顺序显示每个工具的参数、耗时和返回摘要。
+            </div>
+            <ol class="trace-list" id="traceList"></ol>
+          </section>
+
+        </aside>
+      </section>
+
+      <section id="evidenceSection" class="evidence-section" hidden aria-labelledby="evidenceTitle">
+        <header class="evidence-head">
+          <div>
+            <span class="section-kicker">04 / EVIDENCE</span>
+            <h2 id="evidenceTitle">视频证据汇总</h2>
+          </div>
+          <span id="evidenceMeta" class="evidence-meta"></span>
+        </header>
+        <div id="evidenceBody" class="evidence-body"></div>
+      </section>
+
+
+      <section id="directory" class="catalog-section directory-section" aria-labelledby="directoryTitle">
+        <div class="catalog-copy">
+          <span class="section-kicker">02 / DIRECTORY</span>
+          <h2 id="directoryTitle">读取视频目录</h2>
+          <p>输入一个目录，查看文件夹结构。视频行可以直接选择“单动作分析”或“多动作定位”进行分析。</p>
+          <form id="directoryForm" class="catalog-form">
+            <label class="wide-field">
+              <span>目录路径</span>
+              <input id="directoryPath" type="search" placeholder="输入视频目录路径" autocomplete="off">
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="coral-btn">读取目录</button>
+              <button type="button" class="text-btn" id="directoryPickFolder">选择文件夹</button>
+              <button type="button" class="text-btn" id="directoryPick">选择视频</button>
+              <button type="button" class="text-btn" id="directoryUp">上一级</button>
+            </div>
+          </form>
+          <p class="directory-hint">读取后显示目录树：点击左侧加减号展开或收起子目录，点击目录文字进入该目录；视频行可直接分析或填入分析台。“选择文件夹”会打开本机文件管理器，可浏览任意本地视频目录。</p>
+          <div id="directoryMeta" class="catalog-summary" aria-live="polite"></div>
+        </div>
+        <div class="catalog-results directory-results">
+          <header class="results-head">
+            <div>
+              <span class="section-kicker">TREE</span>
+              <h3>目录结构</h3>
+            </div>
+            <span id="directorySummary">等待读取</span>
+          </header>
+          <div id="directoryTree" class="directory-tree"></div>
+          <div id="directoryResult" class="directory-result" hidden></div>
+        </div>
+      </section>
+
+      <section id="catalog" class="catalog-section" aria-labelledby="catalogTitle">
+        <div class="catalog-copy">
+          <span class="section-kicker">02 / BROWSE</span>
+          <h2 id="catalogTitle">本地视频目录</h2>
+          <p>按数据集、动作、划分和时长筛选。目录来自本地真实文件和标注，查询结果可以直接带回分析台。</p>
+
+          <form id="catalogForm" class="catalog-form">
+            <div class="field-grid">
+              <label>
+                <span>数据集</span>
+                <select id="catalogDataset">
+                  <option value="">全部</option>
+                  <option value="ucf101">UCF101</option>
+                  <option value="hmdb51">HMDB51</option>
+                  <option value="multithumos">MultiTHUMOS</option>
+                  <option value="thumos14">THUMOS14</option>
+                </select>
+              </label>
+              <label>
+                <span>动作</span>
+                <input id="catalogAction" type="search" placeholder="Diving 或 Diving,CliffDiving">
+              </label>
+              <label>
+                <span>划分</span>
+                <select id="catalogSplit">
+                  <option value="">不限</option>
+                  <option value="train">train</option>
+                  <option value="test">test</option>
+                  <option value="validation">validation</option>
+                </select>
+              </label>
+              <label>
+                <span>返回数量</span>
+                <input id="catalogLimit" type="number" min="1" max="50" value="8">
+              </label>
+            </div>
+            <label class="check-line">
+              <input id="catalogMulti" type="checkbox">
+              <span>只返回包含多个动作的长视频</span>
+            </label>
+            <label class="check-line">
+              <input id="catalogRandom" type="checkbox">
+              <span>随机取样</span>
+            </label>
+            <label class="check-line">
+              <input id="catalogAvailable" type="checkbox" checked>
+              <span>仅返回本地可用视频</span>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="coral-btn">查询目录</button>
+              <button type="button" class="text-btn" id="catalogReset">恢复 Diving</button>
+            </div>
+          </form>
+
+          <div class="catalog-summary" id="catalogSummary" aria-live="polite"></div>
+        </div>
+
+        <div class="catalog-results">
+          <header class="results-head">
+            <div>
+              <span class="section-kicker">RESULTS</span>
+              <h3>匹配结果</h3>
+            </div>
+            <span id="catalogMeta">等待查询</span>
+          </header>
+          <div id="catalogList" class="result-list"></div>
+        </div>
+      </section>
+
+      <section id="batch" class="batch-section" aria-labelledby="batchTitle">
+        <header class="batch-section-head">
+          <div>
+            <span class="section-kicker">04 / BATCH</span>
+            <h2 id="batchTitle">批量统计</h2>
+            <p>扫描目录后批量分析视频。单动作模式汇总动作类别和正倒放，多动作模式汇总动作类别与起止时间。</p>
+          </div>
+          <div class="stats-signal compact" aria-label="批量能力">
+            <span class="signal-label">BATCH CAPACITY</span>
+            <strong>1—60</strong>
+            <span>视频批量检测</span>
+          </div>
+        </header>
+        <div class="batch-layout">
+          <aside class="batch-control">
+            <div class="control-head">
+              <span class="section-kicker">INPUT</span>
+              <h2>选择视频</h2>
+            </div>
+            <form id="scanForm" class="scan-form">
+              <label class="wide-field">
+                <span>视频目录</span>
+                <input id="batchPath" type="search" placeholder="选择或输入视频目录，例如 /path/to/videos" autocomplete="off">
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="coral-btn">扫描视频</button>
+                <button type="button" class="text-btn" id="batchPickFolder">选择文件夹</button>
+              </div>
+            </form>
+            <fieldset class="mode-field">
+              <legend>检测模式</legend>
+              <label class="mode-card">
+                <input type="radio" name="batchMode" value="single" checked>
+                <span><b>单动作 + 正倒放</b><small>动作类别、正放/倒放，起止时间显示为完整片段</small></span>
+              </label>
+              <label class="mode-card experimental">
+                <input type="radio" name="batchMode" value="multi">
+                <span><b>多动作检测</b><small>V22-F100 实验性；输出多个动作类别和起止时间</small></span>
+              </label>
+            </fieldset>
+            <div class="limit-line">
+              <label for="batchLimit">最多扫描</label>
+              <input id="batchLimit" type="number" min="1" max="60" value="30">
+              <span>段视频（按需选择）</span>
+            </div>
+            <div id="scanMeta" class="scan-meta" aria-live="polite">等待扫描目录</div>
+            <div class="list-actions">
+              <button type="button" class="text-btn" id="selectAllVideos">全选</button>
+              <button type="button" class="text-btn" id="clearAllVideos">取消全选</button>
+              <span id="selectedCount" class="muted">0 段已选</span>
+            </div>
+            <div id="videoList" class="video-list" aria-live="polite"></div>
+            <details class="manual-box">
+              <summary>手动输入视频路径</summary>
+              <textarea id="manualPaths" rows="3" placeholder="每行一个视频路径"></textarea>
+              <button type="button" class="text-btn" id="parseManual">解析路径</button>
+            </details>
+            <div class="run-row">
+              <button type="button" class="run-btn" id="runBatch" disabled>开始批量检测</button>
+              <button type="button" class="text-btn" id="stopBatch" hidden>停止</button>
+            </div>
+            <div class="progress-wrap" id="progressWrap" hidden>
+              <div class="progress-bar"><span id="progressFill"></span></div>
+              <div class="progress-text" id="progressText">准备中…</div>
+            </div>
+          </aside>
+
+          <section class="stats-results" aria-label="统计结果">
+            <header class="results-head">
+              <div>
+                <span class="section-kicker">OUTPUT</span>
+                <h2>统计结果</h2>
+              </div>
+              <div class="result-actions">
+                <span id="statsMeta" class="stats-meta">等待检测</span>
+                <button type="button" class="text-btn" id="exportCsv" disabled>导出 CSV</button>
+              </div>
+            </header>
+            <div id="resultsEmpty" class="results-empty">
+              <span class="section-kicker">NO DATA YET</span>
+              <p>先在左侧扫描目录并选择视频，然后点击“开始批量检测”。</p>
+            </div>
+            <div id="resultsBody" hidden>
+              <div id="statMetrics" class="stat-metrics"></div>
+              <div class="chart-grid">
+                <article class="chart-card">
+                  <div class="chart-head"><span class="section-kicker">CLASS</span><h3>动作类别分布</h3></div>
+                  <div id="actionChart" class="bar-list"></div>
+                </article>
+                <article class="chart-card">
+                  <div class="chart-head"><span class="section-kicker">DIRECTION</span><h3 id="directionTitle">正倒放分布</h3></div>
+                  <div id="directionChart" class="direction-chart"></div>
+                </article>
+              </div>
+              <div class="chart-grid lower-charts">
+                <article class="chart-card">
+                  <div class="chart-head"><span class="section-kicker">TIME</span><h3>时间轴</h3></div>
+                  <div id="timeline" class="timeline"></div>
+                </article>
+                <article class="chart-card">
+                  <div class="chart-head"><span class="section-kicker">DURATION</span><h3>区间时长分布</h3></div>
+                  <div id="durationChart" class="bar-list"></div>
+                </article>
+              </div>
+              <article class="chart-card table-card">
+                <div class="chart-head"><span class="section-kicker">DETAIL</span><h3>检测明细</h3></div>
+                <div class="table-wrap">
+                  <table id="detailTable">
+                    <thead><tr><th>视频</th><th>动作类别</th><th>正倒放</th><th>开始 / s</th><th>结束 / s</th><th>置信度</th><th></th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
+        <div class="eval-strip">
+          <div class="eval-title">
+            <span class="section-kicker">03 / PROOF</span>
+            <h2 id="insightsTitle">评估与日志</h2>
+          </div>
+          <div id="metricRow" class="metric-row"></div>
+        </div>
+
+        <div class="lower-grid">
+          <section class="log-panel">
+            <header>
+              <div>
+                <span class="section-kicker">RECENT RUNS</span>
+                <h3>最近运行</h3>
+              </div>
+              <button id="refreshLogs" type="button" class="text-btn light">刷新</button>
+            </header>
+            <div id="logList" class="log-list"></div>
+          </section>
+
+          <section class="eval-panel">
+            <header>
+              <span class="section-kicker">BENCHMARK</span>
+              <h3>评估摘要</h3>
+            </header>
+            <div id="evalList"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>VideoSense / 深度学习模型 + 大模型智能体</span>
+      <span id="gpuInfo">GPU 检查中…</span>
+    </footer>
+  </div>
+
+  <dialog id="fileDialog" class="preview-dialog file-dialog">
+    <button class="dialog-close" id="closeFileDialog" type="button" aria-label="关闭选择器">×</button>
+    <div class="preview-head">
+      <span class="section-kicker">SELECT VIDEO</span>
+      <strong id="fileDialogPath"></strong>
+    </div>
+    <div class="file-dialog-toolbar">
+      <button type="button" class="text-btn light" id="fileDialogUp">上一级</button>
+      <button type="button" class="text-btn light" id="fileDialogCancel">取消</button>
+    </div>
+    <div id="fileDialogList" class="file-dialog-list"></div>
+  </dialog>
+
+  <dialog id="previewDialog" class="preview-dialog">
+    <button class="dialog-close" id="closePreview" type="button" aria-label="关闭预览">×</button>
+    <div class="preview-head">
+      <span class="section-kicker">PREVIEW</span>
+      <strong id="previewName"></strong>
+    </div>
+    <video id="previewVideo" controls playsinline></video>
+    <p id="previewPath"></p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

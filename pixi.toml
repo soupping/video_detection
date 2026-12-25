@@ -1,0 +1,33 @@
+[workspace]
+name = "videosense"
+channels = ["conda-forge"]
+platforms = [{ subdir = "linux-64", cuda = "12.8" }]
+
+[dependencies]
+python = "3.12.*"
+
+[pypi-dependencies]
+torch = { version = "==2.11.0", index = "https://download.pytorch.org/whl/cu128" }
+torchvision = { version = "==0.26.0", index = "https://download.pytorch.org/whl/cu128" }
+numpy = ">=2,<3"
+opencv-python-headless = ">=4.11,<5"
+tensorboard = ">=2.19,<3"
+scipy = ">=1.14, <2"
+
+[tasks]
+train = "python train.py"
+ablate = "python ablate.py"
+finetune = "python finetune.py"
+expert = "python experts.py"
+localize = "python localize.py"
+localize-real = "python localize_real.py"
+localize-v2 = "python localize_v2.py"
+localize-v4 = "python localize_v4.py"
+tools = "python video_tools.py"
+agent = "python agent.py"
+eval-agent = "python eval_agent.py"
+coarse-eval = "python coarse_eval.py"
+event-eval = "python event_eval.py"
+evaluate = "python train.py --evaluate"
+board = "tensorboard --logdir runs --host 127.0.0.1 --port 6006"
+web = "python web_app.py"
