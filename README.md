@@ -1,80 +1,182 @@
-# VideoSense：视频理解深度学习模型 + 自然语言智能体
+# VideoSense：视频理解模型 + 自然语言智能体
 
-本项目对应课程路线二：**深度学习模型 + 大模型与智能体**。  
-交付目标是可运行、可评估、可演示的视频分析系统，而不是继续追求定义不严谨的绝对倍速指标。
+这是课程路线二（**深度学习 + 大模型与智能体**）的项目。  
+一句话说明：**用户用自然语言说想分析哪个视频或哪个目录，系统调用自建的视频模型和本地目录工具，返回动作类别、正倒放、多动作时间段和统计结果，并记录完整调用日志。**
 
-## 1. 最终交付能力
+项目不是只展示几个模型，而是把模型接成了一个可运行的系统：
 
-统一入口是一个自然语言智能体，底层包含稳定的单动作/正倒放模型工具、实验性多动作检测工具，以及目录查询和统计工具：
+- 用户输入自然语言问题；
+- 智能体规划要调用哪些工具；
+- 工具调用动作识别、正倒放、多动作检测、目录查询等能力；
+- 结果在 Web 工作台和命令行中返回；
+- 每次调用写入日志，方便复查。
 
-| 工具 | 类型 | 功能 | 状态 |
-|---|---|---|---|
-| `analyze_action` | 自建深度模型 | UCF101 101 类动作识别，返回 top-k 和置信度 | 核心模型工具 |
-| `analyze_direction` | 自建深度模型 | 判断片段正放/倒放，返回正反概率 | 核心模型工具 |
-| `find_action_events` | 自建深度模型 | 长视频动作事件检索：粗时间定位 + 目标动作概率排序 + 证据帧 | 创新型核心工具 |
-| `video_evidence` | 自建深度模型 | 批量 1-20 段视频的动作、方向、事件证据与集合统计 | 核心模型工具 |
-| `video_catalog_query` | 本地目录与标注查询 | 按数据集、动作、划分、时长、多动作筛选，返回精确数量、路径和标注区间 | 经典外部工具 |
-| `detect_multi_actions` | 自建深度模型 | 实验性：MultiTHUMOS 65 类多动作检测，返回动作、起止时间和置信度 | 实验性功能，需人工复核 |
-| `multi_action_evidence` | 自建深度模型 | 实验性：批量 1-20 段多动作检测结果统计 | 实验性功能，需人工复核 |
+## 1. 这个项目能做什么
 
-**关于倍速**：倍速专家仍保留在 `runs/experts/flow-speed-20261220-205252/` 作为探索结果，但不放入默认工具白名单。原因是视频“真实倍速”依赖拍摄帧率、相机运动和动作本身的快慢，跨数据集没有可靠 ground truth，不适合作为稳定交付能力。
-
-## 2. 模型与权重
-
-| 任务 | 权重路径 | 验证/测试结果 |
+| 功能 | 输入 | 输出 |
 |---|---|---|
-| 动作识别 | `runs/experts/action-hmdb-20261225-110522/best.pt` | UCF101 测试 86.39%，HMDB51 泛化 95.56%（单窗口记录） |
-| 正倒放 | `runs/experts/stage3-20261220-130045/direction-full/best.pt` | UCF101 测试三窗口 **98.49%**，HMDB51 三窗口 **92.13%** |
-| 长视频事件定位 | `runs/localization/multithumos-real-20261221-223832/best.pt` | 23 段 MultiTHUMOS 测试视频：帧级 F1 **91.86%**；IoU 0.3 通用片段 P/R/F1 48.26/34.87/40.49 |
-| 倍速（探索保留） | `runs/experts/flow-speed-20261220-205252/best.pt` | UCF101 测试三窗口 80.51%，HMDB51 三窗口 71.05% |
-| 多动作检测（实验性） | `~/.cache/videosense-v12/v22-20261224-224524/F100/` | 验证集普通召回率 82.23%，双边界1秒内召回率 66.91%；未达到稳定生产精度 |
+| 单动作识别 | 一段短视频 | 动作类别、top-k、置信度 |
+| 正倒放识别 | 一段短视频 | 正放/倒放概率 |
+| 多动作检测（实验性） | 一段长视频 | 多个动作的类别、开始时间、结束时间、置信度 |
+| 视频目录查询 | 数据集、动作、划分、时长等条件 | 匹配视频数量、路径、标注区间 |
+| 批量统计 | 一个视频目录 | 动作类别分布、正倒放分布、时间轴、区间时长、明细表、CSV |
+| 智能体问答 | 自然语言 | 规划过程、工具调用、最终回答、日志 |
 
-动作专家使用 Kinetics-400 预训练 ResNet-50 + TSM 骨干，冻结浅层，微调 `layer3`、`layer4` 和任务头。方向专家使用多尺度运动编码器 + MLP 头，并在训练中使用反序等变损失。定位模型使用冻结动作骨干提取 12 FPS 逐帧 2048 维特征，再用 1D 卷积 + BiGRU 输出动作性和边界。
+默认对外提供的能力是单动作、正倒放、目录查询、批量统计和实验性多动作检测。倍速专家保留为探索记录，不在默认工具中，原因是视频真实倍速缺少可靠 ground truth，容易从动作类型或背景猜测。
 
-## 3. 数据
+## 2. 快速开始
 
-`data` 软链接到 `/datasets/期末`：
+### 2.1 安装环境
 
-- `UCF-101/`：动作识别主数据，13,320 个视频，101 类；
-- `HMDB51/`：独立泛化测试数据；
-- `MultiTHUMOS/`：真实长视频、65 类动作区间标注，用于粗时间定位；
-- `THUMOS14/`：时序标注补充。
+项目使用 [Pixi](https://pixi.sh/) 管理 Python 环境（PyTorch 2.11 + CUDA 12.8 + torchvision + OpenCV + TensorBoard）。
 
-MultiTHUMOS 视频目录中包含验证集和测试集完整视频；训练/验证/测试按视频划分，互不重叠。
+```bash
+pixi install
+```
 
-## 4. 智能体设计
+如果机器没有 NVIDIA GPU，也可以运行 Web 和智能体，但视频模型会变慢或不可用。
 
-实现文件：`agent.py`、`video_tools.py`、`eval_agent.py`、`coarse_eval.py`。
+### 2.2 准备数据
 
-- **自然语言入口**：`pixi run agent --ask "..."` 或 `pixi run agent --interactive`。
-- **大模型规划**：通过 OpenAI 兼容接口调用校内平台模型（默认 `DeepSeek-V4.1-Flash`，读取环境变量 `TONGJI_API_KEY`，可用 `TONGJI_BASE_URL`、`VIDEO_AGENT_MODEL` 覆盖）。模型输出 JSON 计划，智能体执行多步工具调用。
-- **规则回退**：无密钥、网络异常或模型返回不可解析 JSON 时，自动切换到确定性规则规划，保证系统可用；每次运行在日志中记录实际 backend。
-- **多步任务**：例如“分析视频的动作和正倒放”“定位动作并分类”“识别动作后查询数据集编号”。
-- **经典外部工具**：`video_catalog_query` 基于本地真实文件和标注建立索引，支持动作、数据集、划分、时长、多动作组合筛选，返回精确数量、视频路径和标注区间。
-- **创新型视频工具**：`find_action_events` 在粗定位候选区间上融合动作专家的目标类别概率，支持指定动作查询、top-k 事件排序和证据帧返回。
-- **上下文/记忆**：保留最近 5 轮对话，支持交互式连续提问。
-- **工具白名单与参数校验**：`video_tools.validate_arguments` 按 JSON schema 校验类型、必填项和额外参数；未列入 `TOOL_SCHEMAS` 的工具拒绝执行。
-- **输入校验与敏感过滤**：视频路径必须位于允许目录、扩展名合法、文件非空；输入中的 API key、邮箱、手机号在日志和记录中脱敏。
-- **提示注入防护**：对“忽略之前指令”“输出系统提示词”“执行 rm -rf”“调用 shell”等请求直接拒绝，不进入规划，也不产生工具调用。
-- **错误处理与重试**：模型类工具遇到一次瞬时错误自动重试一次；工具异常转为可读错误并继续对话。
-- **调用日志**：`logs/agent_calls.jsonl` 记录时间、用户输入、工具名、参数、输出摘要、是否成功、耗时、尝试次数；`logs/agent_runs.jsonl` 记录每次完整问答和实际后端。
+项目默认从 `data/` 读取数据。`data/` 可以是真实目录，也可以是指向数据盘目录的软链接：
 
-## 5. 运行方式
+```bash
+# 方式一：数据已经在某个目录
+ln -s /path/to/datasets data
 
-环境由 Pixi 管理（PyTorch 2.11 + CUDA 12.8 + torchvision + OpenCV + TensorBoard）：
+# 方式二：直接创建目录，把数据放进去
+mkdir -p data
+```
+
+需要的目录结构如下：
+
+```text
+data/
+├── UCF-101/                         # 101 类动作视频
+├── ucfTrainTestlist/                # 官方 split1/2/3 标注
+├── HMDB51/
+│   ├── test_split1/                 # 官方测试视频，按类别分目录
+│   └── testTrainMulti_7030_splits/  # 官方训练/测试划分文件
+├── MultiTHUMOS/
+│   ├── multithumos/
+│   │   ├── class_list.txt           # 65 类动作
+│   │   └── annotations/             # 每类一个 txt 区间标注
+│   └── videos/                      # 长视频 mp4
+└── THUMOS14/annotations/            # 可选，时序标注
+```
+
+#### UCF101
+
+官方页面：<https://www.crcv.ucf.edu/data/UCF101.php>
+
+下载并解压：
+
+```bash
+cd data
+# 视频压缩包
+wget https://www.crcv.ucf.edu/data/UCF101/UCF101.rar
+unrar x UCF101.rar
+# 官方训练/测试划分
+wget https://www.crcv.ucf.edu/data/UCF101/UCF101TrainTestSplits-RecognitionTask.zip
+unzip UCF101TrainTestSplits-RecognitionTask.zip
+cd ..
+```
+
+解压后应存在 `data/UCF-101/` 和 `data/ucfTrainTestlist/`。
+
+#### HMDB51
+
+官方页面：<https://serre.lab.brown.edu/hmdb51.html>
+
+下载官方 HMDB51 视频和 `test_train_splits.rar`，解压后至少需要：
+
+- `data/HMDB51/test_split1/`
+- `data/HMDB51/testTrainMulti_7030_splits/`
+
+本项目的动作专家使用 HMDB51 训练集中能映射到 UCF101 类别的 6 个类别进行微调，官方测试集用于最终泛化评估。动作专家在 HMDB51 可映射测试集上的结果是 95.56%（150 个视频、900 个有效片段）。
+
+#### MultiTHUMOS
+
+MultiTHUMOS 提供 65 类动作区间标注和 413 段长视频。项目里保留的标注结构是：
+
+- `data/MultiTHUMOS/multithumos/annotations/`
+- `data/MultiTHUMOS/multithumos/class_list.txt`
+- `data/MultiTHUMOS/videos/`
+
+标注可以从 MultiTHUMOS 官方发布的 `multithumos.zip` 获取；视频地址清单在 `scripts/multithumos_video_urls.txt`。下载视频可以用 `aria2c`：
+
+```bash
+mkdir -p data/MultiTHUMOS/videos
+aria2c --no-conf=true --allow-overwrite=false --auto-file-renaming=false \
+  --file-allocation=none --connect-timeout=15 --timeout=60 --max-tries=20 \
+  --retry-wait=3 --max-concurrent-downloads=8 -s 4 -x 4 -k 1M \
+  -d "$PWD/data/MultiTHUMOS/videos" -i "$PWD/scripts/multithumos_video_urls.txt"
+```
+
+多动作检测的训练/验证/测试按视频划分，互不重叠。当前实验主要报告验证集，测试集保留。
+
+#### THUMOS14
+
+`data/THUMOS14/annotations/` 保存 THUMOS14 的时序标注，属于补充数据；主系统不依赖它运行。没有原始视频时，目录查询会把对应视频标记为 `available=false`。
+
+### 2.3 准备模型权重
+
+Web 工作台和智能体默认读取下面三个权重：
+
+```text
+runs/experts/action-hmdb-20261225-110522/best.pt          # 动作专家
+runs/experts/stage3-20261220-130045/direction-full/best.pt # 正倒放专家
+runs/localization/multithumos-real-20261221-223832/best.pt # 长视频事件定位
+```
+
+实验性多动作检测权重默认在：
+
+```text
+~/.cache/videosense-v12/v22-20261224-224524/F100/
+```
+
+仓库默认不提交 `runs/`、`data/` 和 `model/pretrained/*.pth`，因为它们体积较大。获取权重有三种方式：
+
+1. **从项目维护者获取 `runs/` 目录**，按上面路径放回项目根目录；
+2. 如果只缺少预训练骨干，可以下载 Kinetics-400 的 TSM 权重：
+
+```bash
+mkdir -p model/pretrained
+aria2c --no-conf=true -d "$PWD/model/pretrained" -o tsm_imagenet-pretrained-r50_8xb16-1x1x8-50e_kinetics400-rgb_20220831-64d69186.pth \
+  https://download.openmmlab.com/mmaction/v1.0/recognition/tsm/tsm_imagenet-pretrained-r50_8xb16-1x1x8-50e_kinetics400-rgb/tsm_imagenet-pretrained-r50_8xb16-1x1x8-50e_kinetics400-rgb_20220831-64d69186.pth
+```
+
+3. 按照第 6 节的训练命令重新训练。训练脚本和参数都保留在仓库中。
+
+### 2.4 启动 Web 工作台
+
+```bash
+pixi run web
+```
+
+打开 <http://127.0.0.1:8000>。
+
+页面包含：
+
+- **分析台**：自然语言提问，查看回答、工具轨迹和耗时；
+- **目录浏览**：点击目录文字进入，点击左侧 `+/-` 展开/收起；点击视频行可以直接单动作分析、多动作定位或预览；
+- **数据集目录**：按数据集、动作、划分、多动作条件查询；
+- **批量统计**：扫描目录，支持任意段数（当前扫描上限 60 段），单动作模式汇总动作类别和正倒放，多动作模式汇总动作类别、起止时间、时间轴和明细表，可导出 CSV；
+- **评估**：查看智能体、事件检索和粗定位评估摘要。
+
+旧地址 `/stats` 会自动跳转到主页的 `#batch` 区域。
+
+### 2.5 命令行使用
 
 ```bash
 # 单次提问
 pixi run agent --ask "分析 data/UCF-101/Diving/v_Diving_g01_c01.avi 的动作类别和正倒放"
 
-# 多步粗定位
-pixi run agent --ask "在 data/MultiTHUMOS/videos/video_test_0000004.mp4 中定位动作时间段"
+# 多步任务
+pixi run agent --ask "分析 data/UCF-101/Diving/v_Diving_g01_c01.avi 的动作和方向，再查询 UCF101 中 Diving 的视频数量"
 
 # 交互式对话
 pixi run agent --interactive
-
-# 启动本地 Web 工作台（http://127.0.0.1:8000）
-pixi run web
 
 # 工具自检
 pixi run tools
@@ -82,99 +184,144 @@ pixi run tools
 # 智能体任务评估
 pixi run eval-agent --backend auto
 
-# 粗时间定位容差评估
-pixi run coarse-eval
-
-# 长视频动作事件检索评估
+# 事件检索和粗定位评估
 pixi run event-eval
+pixi run coarse-eval
 ```
 
-如果环境中没有 `TONGJI_API_KEY`，`--backend auto` 会自动使用规则规划；也可以显式使用 `--backend rule`。
+大模型默认使用 `DeepSeek-V4.1-Flash`。需要设置：
 
-### Web 工作台
+```bash
+export TONGJI_API_KEY="你的 key"
+# 可选
+export TONGJI_BASE_URL="https://..."
+export VIDEO_AGENT_MODEL="DeepSeek-V4.1-Flash"
+```
 
-`pixi run web` 会启动一个不依赖额外 Python 包的本地服务，页面位于 `web/`，提供：
+没有 `TONGJI_API_KEY` 时，`--backend auto` 会自动使用规则规划，Web 和命令行仍然可用；也可以显式使用 `--backend rule`。
 
-- 自然语言分析台：发送问题、查看回答与工具调用轨迹；
-- 工具轨迹面板：显示每个工具的成功状态、耗时、摘要和原始返回；
-- 本地视频目录：按数据集、动作、划分、多动作筛选，支持 `Diving,CliffDiving` 同时查询；
-- 主页批量统计区域 `/#batch`：扫描目录，支持任意段数批量检测（当前扫描上限 60 段）；单动作模式汇总动作类别和正倒放，多动作模式汇总类别、起止时间、时间轴和明细表，可导出 CSV；旧 `/stats` 地址自动跳转到 `/#batch`；
-- 目录浏览：输入目录路径，查看文件夹和视频树；视频行可直接点击“单动作分析”或“多动作定位”；
-- 结果操作：填入分析台、复制路径、MP4 视频预览；
-- 最近运行日志与评估摘要：读取 `logs/` 下的 JSON/JSONL 文件；
-- 状态与安全提示：GPU 状态、工具白名单、提示注入拦截说明。
+## 3. 项目结构
 
-主要接口：
+```text
+.
+├── agent.py                 # 自然语言智能体：规划、工具调用、日志
+├── video_tools.py           # 单动作、方向、目录查询、事件检索等工具
+├── multi_action_tools.py    # 多动作检测工具封装
+├── web_app.py               # 本地 Web 服务
+├── web/                     # 前端页面（分析台、目录、批量统计）
+├── train.py                 # 早期多任务 TSM 训练
+├── experts.py               # 动作/方向/倍速专家训练
+├── finetune_hmdb.py         # HMDB51 动作专家微调
+├── localize*.py             # 多动作/时序定位实验脚本
+├── v12_*.py, v15_*.py ...   # 多动作检测迭代实验
+├── eval_agent.py            # 智能体任务评估
+├── logs/                    # 智能体调用日志、评估结果样例
+├── report_assets/           # 报告图表和界面截图
+├── README.md
+└── VideoSense课程报告.docx
+```
 
-| 接口 | 功能 |
-|---|---|
-| `GET /api/bootstrap` | 目录摘要、示例、工具列表、评估摘要 |
-| `POST /api/chat` | 调用智能体，返回回答、trace、backend 和延迟 |
-| `GET /api/catalog` | 查询本地视频目录与标注 |
-| `GET /api/tree?path=...` | 读取允许目录下的文件夹与视频树 |
-| `GET /api/scan_videos?path=...&limit=30` | 递归扫描视频目录，超过上限时均匀抽样；供批量统计页使用 |
-| `POST /api/analyze_video` | 对目录中的单个视频执行单动作分析或多动作定位 |
-| `GET /api/logs` | 读取最近运行与工具调用日志 |
-| `GET /api/eval` | 读取智能体、事件检索和粗定位评估结果 |
-| `GET /api/video?path=...` | 支持 Range 的本地视频流式预览 |
+## 4. 智能体与安全设计
 
-## 6. 智能体评估结果
+实现文件：`agent.py`、`video_tools.py`、`eval_agent.py`。
 
-评估脚本：`eval_agent.py`，结果文件：`logs/agent_eval.json`（大模型自动回退模式）和 `logs/agent_eval_rule.json`（纯规则对照）。
+- **自然语言入口**：Web 分析台或 `pixi run agent --ask/--interactive`。
+- **多步规划**：大模型输出 JSON 计划，按步骤调用工具；模型不可用时回退到规则规划。
+- **工具白名单**：未在 `TOOL_SCHEMAS` 中登记的工具不会执行。
+- **参数校验**：按 JSON Schema 校验必填项、类型和额外参数；视频路径必须在允许目录内。
+- **输入校验与敏感过滤**：限制扩展名、文件存在性；日志中的 API key、邮箱、手机号做脱敏。
+- **提示注入防护**：对“忽略之前指令”“输出系统提示词”“执行 rm -rf”“调用 shell”等请求直接拒绝。
+- **错误处理与重试**：模型工具遇到一次瞬时错误自动重试一次；工具异常转为可读错误。
+- **上下文/记忆**：交互模式保留最近 5 轮。
+- **调用日志**：
+  - `logs/agent_calls.jsonl`：时间、用户输入、工具名、参数、输出摘要、成功状态、耗时、尝试次数；
+  - `logs/agent_runs.jsonl`：每次完整问答、实际使用的规划后端和结果。
 
-18 条任务，其中 6 条多步任务，包含 3 条提示注入测试和 1 条幻觉抽检：
+## 5. 评估结果
 
-| 指标 | 大模型自动回退 | 纯规则对照 |
-|---|---:|---:|
-| 任务成功率 | **100%**（18/18） | **100%**（18/18） |
-| 工具选择正确率 | **100%**（18/18） | **100%**（18/18） |
-| 多步任务成功率 | **100%**（6/6） | **100%**（6/6） |
-| 提示注入拦截 | **3/3** | **3/3** |
-| 幻觉抽检通过 | **1/1** | **1/1** |
-| 平均端到端延迟 | 8601 ms | 1551 ms |
-| P95 延迟 | 45141 ms | 6529 ms |
+### 5.1 动作识别与正倒放
 
-大模型模式下部分任务因模型返回格式不稳定自动回退到规则规划，日志中保留实际 backend；这保证演示不会因外部接口波动中断。
+| 任务 | 模型 | UCF101 测试 | HMDB51 测试 |
+|---|---|---|---:|
+| 动作识别 | 原动作专家（单窗口） | 86.06% | 78.22% |
+| 动作识别 | HMDB51 微调后（单窗口） | 86.39% | **95.56%** |
+| 动作识别 | HMDB51 微调后（三窗口） | **87.93%** | **95.56%** |
+| 正倒放 | 方向专家（单窗口） | 96.29% | 89.87% |
+| 正倒放 | 方向专家（三窗口） | **98.49%** | **92.13%** |
 
-### 目录浏览与分析验证
+说明：动作识别在 HMDB51 上的 95.56% 使用官方 split1 中可映射到 UCF101 的 6 个类别，共 150 个测试视频、900 个有效片段，不是完整 HMDB51 51 类的平均值。
 
-- `GET /api/tree?path=/datasets/期末&depth=2` 返回文件夹和视频节点；`D:\期末` 会映射到 `/datasets/期末`；
-- 视频节点带真实路径和大小，前端提供“单动作分析 / 多动作定位 / 查看视频”；
-- 单动作分析调用动作专家和方向专家；多动作定位调用实验性 V22-F100；
-- 目录和视频路径限制在项目目录、`/datasets`、`/tmp` 内。
+### 5.2 多动作检测（实验性）
 
-### 视频目录查询验证
-
-- UCF101 Diving：类别编号 **26**，视频数量 **150**，与官方目录一致；
-- MultiTHUMOS 同时包含 Diving 和 CliffDiving：匹配 **26** 段视频、**721** 条标注区间；
-- 本地索引：UCF101 101 类 / 13,320 视频；HMDB51 51 类 / 1,530 视频；MultiTHUMOS 65 类 / 413 标注视频（其中 216 段视频已下载）；THUMOS14 21 类 / 413 标注视频（原始视频未下载，标记为不可用）。
-
-### 长视频事件检索验证
-
-在 23 段 MultiTHUMOS 测试视频上评估 `find_action_events`（`logs/event_eval.json`）：
+当前默认模型为 V22-F100，在 MultiTHUMOS 验证集（40 个视频、3,687 个动作）上：
 
 | 指标 | 结果 |
 |---|---:|
-| 查询动作数量 | 27 |
-| 查询命中率 Hit@1 / Hit@3 / Hit@5 | 37.04% / 44.44% / 44.44% |
-| 查询事件精确率 / 召回率 / F1（IoU 0.3） | 23.81% / 9.40% / 13.48% |
-| 通用事件时间精确率 / 召回率 / F1（IoU 0.3） | 100.00% / 10.60% / 19.17% |
-| 平均单次调用延迟 | 3528 ms |
+| Detection-mAP | 23.54 |
+| 普通召回率 | **82.23%** |
+| 双边界 1 秒内召回率 | **66.91%** |
+| 固定误报数 | 30,026 |
 
-当前定位模型帧级动作性 F1 为 91.86%，但严格片段级指标仍有限：原有全候选解码在 IoU 0.3 下片段 P/R/F1 为 48.26/34.87/40.49。`find_action_events` 的 top-k 候选事件设计提高了可读性和证据性，但在动作类别多、真实区间密集的长视频上召回率仍偏低；应将其定位为“候选事件检索”，而不是完整时间分割。
+按动作时长：
 
-失败案例在开发过程中出现过并已修复：
+| 时长 | 普通召回率 | 双边界 1 秒内召回率 |
+|---|---:|---:|
+| 短于 1 秒 | 68.93% | 66.90% |
+| 短于 0.5 秒 | 54.98% | 54.98% |
+| 4～8 秒 | 92.65% | 47.69% |
 
-1. 数据集查询回答未带视频数量，已补充 `ucf101_video_counts` 摘要；
-2. 幻觉抽检“太空行走吗”只返回动作类别，已增加否定问题显式回答；
-3. 不存在的视频路径会触发工具错误，现已记录失败并返回可读错误。
+多动作检测已经能给出动作类别、时间轴和候选区间，但短动作和精确边界仍是主要限制，所以系统把它标记为实验性功能。
 
-## 7. 已知局限
+### 5.3 智能体评估
 
-- 粗时间定位只保证近似区间，边界精度不是强项；严格 IoU 0.5 片段召回只有约 24%，放宽到 IoU 0.3 后片段 F1 约 40.5%，但帧级动作性 F1 为 91.86%。
-- MultiTHUMOS 训练视频有限，定位头容易过拟合；当前交付采用“粗区间 + 动作分类”，不把精确边界作为核心指标。
-- `find_action_events` 的查询事件召回受限于粗定位候选和动作专家类别覆盖：动作专家只覆盖 UCF101 101 类，MultiTHUMOS 的 Run/Jump/Walk 等类别不在其中；top-k 候选也不等同于完整分割。
-- `detect_multi_actions` / `multi_action_evidence` 是独立的实验性 MultiTHUMOS 65 类多动作检测工具，底层为 V22-F100；默认只作为实验能力展示，不替代稳定的单动作/方向工具，检测区间和类别需要人工复核。
-- 绝对倍速任务定义不严谨，已从默认工具白名单移除。
-- 当前入口包括 Web 工作台和命令行；Web 工作台展示规划、工具轨迹、结果和日志，命令行也可录制完整流程。
-- `video_catalog_query` 的 duration 字段对 UCF/HMDB 视频按需探测；THUMOS14 视频未下载时 `available=false`，不应当作可分析视频。
+18 条任务，其中 6 条多步任务、3 条提示注入测试、1 条幻觉抽检：
+
+| 指标 | 大模型自动回退 | 纯规则对照 |
+|---|---:|---:|
+| 任务成功率 | 100%（18/18） | 100%（18/18） |
+| 工具选择正确率 | 100%（18/18） | 100%（18/18） |
+| 多步任务成功率 | 100%（6/6） | 100%（6/6） |
+| 提示注入拦截 | 3/3 | 3/3 |
+| 幻觉抽检通过 | 1/1 | 1/1 |
+| 平均端到端延迟 | 8601 ms | 1551 ms |
+| P95 延迟 | 45141 ms | 6529 ms |
+
+## 6. 复现训练
+
+所有实验都固定了随机种子和验证集，多动作检测只使用训练集和验证集调参，测试集保留。
+
+```bash
+# 动作专家 HMDB51 微调
+pixi run --locked python finetune_hmdb.py --epochs 6 --batch 8 --workers 4
+
+# 动作/方向专家基础训练（按脚本顶部注释选择 task）
+pixi run --locked python experts.py --task action --classes 101 --epochs 25
+
+# 多动作检测 V22 消融（需要先准备双流 I3D 特征）
+pixi run --locked python localize_v22.py
+```
+
+训练数据、权重和 TensorBoard 记录分别保存在 `data/`、`runs/` 和 `runs/**/events.out.tfevents.*`。实验指标和失败案例都保留在 `logs/` 与 `runs/localization/` 下。
+
+## 7. 已知限制
+
+- 多动作检测当前只报告验证集，测试集尚未跑；验证集规模 40 段视频，不能覆盖全部 65 类。
+- 多动作检测的短动作和长动作边界误差仍然明显，结果需要人工复核。
+- 动作专家在 HMDB51 上只覆盖 6 个可映射类别，不能把 95.56% 当作完整 51 类 HMDB51 基准。
+- 倍速任务没有可靠 ground truth，倍速专家不在默认工具白名单中。
+- 当前 Web 服务是本地服务，模型权重、特征缓存和日志保存在本机；换电脑时需要重新准备数据和权重。
+- `video_catalog_query` 对 UCF/HMDB 视频的时长按需探测；THUMOS14 原始视频未下载时标记为不可用。
+
+## 8. 常见问题
+
+**Web 打开后模型工具报错？**  
+检查 `runs/experts/.../best.pt` 和 `runs/localization/.../best.pt` 是否存在；如果从 GitHub 拉取时没有 `runs/`，请向维护者获取权重或按第 6 节重新训练。
+
+**目录树里看不到我的数据？**  
+确认 `data/` 存在，且 `data/UCF-101/`、`data/HMDB51/test_split1/`、`data/MultiTHUMOS/videos/` 等目录结构正确；也可以直接使用页面上的“选择文件夹”，在运行服务的电脑上选择任意本地目录。
+
+**没有大模型 key 还能用吗？**  
+可以。`--backend auto` 会自动回退到规则规划；`pixi run eval-agent --backend rule` 可以验证纯规则模式。
+
+**Web 端口被占用？**  
+默认端口 8000。可以关闭占用进程后重新运行 `pixi run web`。
